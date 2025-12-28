@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Rio in Heaven — Endless Runner</title>
+  <style>
+    html, body { height: 100%; margin: 0; background: linear-gradient(#87CEEB, #4682B4); font-family: system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, 'Helvetica Neue', Arial, 'Noto Sans', 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol'; }
+    .wrap { display: grid; place-items: center; height: 100%; }
+    canvas { background: transparent; border-radius: 16px; box-shadow: 0 8px 30px rgba(0,0,0,0.15); touch-action: manipulation; }
+    .hud { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); display: flex; gap: 16px; align-items: center; background: rgba(255,255,255,0.6); padding: 8px 14px; border-radius: 999px; backdrop-filter: blur(8px); font-weight: 600; }
+    .btns { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); display: none; gap: 12px; }
+    .btns button { padding: 12px 18px; border-radius: 999px; border: none; background: white; box-shadow: 0 6px 20px rgba(0,0,0,.12); font-size: 16px; font-weight: 700; }
+    @media (pointer: coarse) { .btns { display: flex; } }
+    .toast { position: fixed; top: 72px; left: 50%; transform: translateX(-50%); background: rgba(255,255,255,0.85); padding: 10px 14px; border-radius: 10px; font-weight: 600; box-shadow: 0 6px 18px rgba(0,0,0,.12); }
+    
+    /* Sound toggle button */
+    .sound-toggle {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      border: none;
+      background: rgba(255,255,255,0.6);
+      backdrop-filter: blur(8px);
+      font-size: 24px;
+      cursor: pointer;
+      z-index: 100;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    }
+    
+    /* New styles for the love message */
+    .love-message {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(255, 255, 255, 0.95);
+      padding: 30px;
+      border-radius: 20px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+      backdrop-filter: blur(10px);
+      max-width: 600px;
+      width: 90%;
+      max-height: 80vh;
+      overflow-y: auto;
+      z-index: 1000;
+      opacity: 0;
+      transition: opacity 0.3s;
+      font-family: 'Georgia', serif;
+      line-height: 1.6;
+    }
+    
+    .love-message.show {
+      opacity: 1;
+    }
+    
+    .love-message-content {
+      margin-bottom: 30px;
+      font-size: 18px;
+      color: #333;
+      text-align: left;
+      white-space: pre-line;
+    }
+    
+    .love-message-signature {
+      text-align: right;
+      font-style: italic;
+      margin-top: 20px;
+      color: #666;
+    }
+    
+    .message-options {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+      margin-top: 30px;
+    }
+    
+    .message-btn {
+      padding: 15px 25px;
+      border-radius: 12px;
+      border: none;
+      font-size: 18px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: system-ui, -apple-system, sans-serif;
+      text-align: left;
+      position: relative;
+      padding-left: 60px;
+    }
+    
+    .message-btn::before {
+      content: '';
+      position: absolute;
+      left: 20px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-weight: bold;
+      font-size: 20px;
+    }
+    
+    .message-btn.optionA {
+      background: linear-gradient(135deg, #ff6b8b, #ff8e53);
+      color: white;
+    }
+    
+    .message-btn.optionA::before {
+      content: 'A)';
+    }
+    
+    .message-btn.optionB {
+      background: linear-gradient(135deg, #4facfe, #00f2fe);
+      color: white;
+    }
+    
+    .message-btn.optionB::before {
+      content: 'B)';
+    }
+    
+    .message-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+    }
+    
+    .message-btn:active {
+      transform: translateY(0);
+    }
+    
+    .girlfriend-question {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(255, 255, 255, 0.95);
+      padding: 40px;
+      border-radius: 20px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+      backdrop-filter: blur(10px);
+      max-width: 500px;
+      width: 90%;
+      z-index: 1002;
+      opacity: 0;
+      transition: opacity 0.3s;
+      text-align: center;
+    }
+    
+    .girlfriend-question.show {
+      opacity: 1;
+    }
+    
+    .girlfriend-question h2 {
+      font-size: 28px;
+      margin-bottom: 30px;
+      color: #333;
+      font-family: 'Georgia', serif;
+    }
+    
+    .girlfriend-options {
+      display: flex;
+      justify-content: center;
+      gap: 20px;
+      margin-top: 30px;
+    }
+    
+    .girlfriend-btn {
+      padding: 15px 30px;
+      border-radius: 12px;
+      border: none;
+      font-size: 20px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      min-width: 120px;
+    }
+    
+    .girlfriend-btn.yes {
+      background: linear-gradient(135deg, #4CAF50, #8BC34A);
+      color: white;
+    }
+    
+    .girlfriend-btn.no {
+      background: linear-gradient(135deg, #f44336, #FF9800);
+      color: white;
+    }
+    
+    .girlfriend-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+    }
+    
+    .game-over-message {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      background: rgba(255, 255, 255, 0.95);
+      padding: 40px;
+      border-radius: 20px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+      backdrop-filter: blur(10px);
+      font-size: 28px;
+      font-weight: 800;
+      z-index: 1001;
+      opacity: 0;
+      transition: opacity 0.3s;
+      text-align: center;
+    }
+    
+    .game-over-message.show {
+      opacity: 1;
+    }
+    
+    .overlay {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 999;
+      opacity: 0;
+      transition: opacity 0.3s;
+      pointer-events: none;
+    }
+    
+    .overlay.show {
+      opacity: 1;
+      pointer-events: all;
+    }
+    
+    /* Confetti styles */
+    .confetti {
+      position: fixed;
+      width: 10px;
+      height: 10px;
+      background-color: #f00;
+      top: -10px;
+      z-index: 1003;
+      opacity: 0;
+    }
+    
+    @keyframes confetti-fall {
+      0% {
+        top: -10px;
+        opacity: 1;
+        transform: rotate(0deg);
+      }
+      100% {
+        top: 100vh;
+        opacity: 0;
+        transform: rotate(360deg);
+      }
+    }
+    
+    .confetti-heart {
+      position: fixed;
+      font-size: 24px;
+      color: #ff6b8b;
+      z-index: 1003;
+      opacity: 0;
+    }
+    
+    @keyframes heart-float {
+      0% {
+        top: 100vh;
+        opacity: 1;
+        transform: translateY(0) rotate(0deg);
+      }
+      100% {
+        top: -50px;
+        opacity: 0;
+        transform: translateY(-100vh) rotate(360deg);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <canvas id="game" width="900" height="300" aria-label="Rio in Heaven game" role="img"></canvas>
+  </div>
+  
+  <!-- Sound toggle button -->
+  <button class="sound-toggle" id="soundToggle" aria-label="Toggle sound">🔊</button>
+  
+  <div class="hud" id="hud">
+    <span>Score: <span id="score">0</span></span>
+    <span>Best: <span id="best">0</span></span>
+    <span>␣ / ↑ / W / tap: jump • R: restart</span>
+  </div>
+  <div class="btns">
+    <button id="jumpBtn" aria-label="Jump">Jump</button>
+    <button id="restartBtn" aria-label="Restart">Restart</button>
+  </div>
+  <div class="toast" id="toast">Collect halos. Avoid holes. Very chill ✨</div>
+  
+  <!-- New overlay for dimming background -->
+  <div class="overlay" id="overlay"></div>
+  
+  <!-- Love message popup -->
+  <div class="love-message" id="loveMessage">
+    <div class="love-message-content">
+      Ardra, 
+
+For the longest time, I thought love lived in butterflies, emotional highs, and anxious anticipation.
+You've made me realise it's so much more.
+
+Love is calm.
+Love is peace.
+Love is grounding.
+
+It's being yourself, becoming your best self, and growing side by side.
+
+You've carried this kind of love for me for years, without expecting anything in return. Now it's my turn to give it back. I want to spend every waking moment loving you the way you deserve, and learning to love you for exactly who you are, and who you'll become. I want to be there for you, with you, through every little moment from now on: cheering you on when you're winning, holding you close when you're struggling, listening when you need to pour your heart out, and sitting with you in silence when you don't.
+
+And if I ever do or say anything that hurts you,
+even a little, please tell me.
+I will listen.
+I will learn.
+I will change. 
+I'd unlearn the way I breathe if it meant you felt safer with me.
+
+I love you, Ardra. I really do.
+    </div>
+    <div class="message-options">
+      <button class="message-btn optionA" id="optionA">I love you, too.</button>
+      <button class="message-btn optionB" id="optionB">You should have clicked option 1 right when you saw it, why are you reading option 2 😔</button>
+    </div>
+  </div>
+  
+  <!-- Girlfriend question -->
+  <div class="girlfriend-question" id="girlfriendQuestion">
+    <h2>Ardra, will you be my girlfriend?</h2>
+    <div class="girlfriend-options">
+      <button class="girlfriend-btn yes" id="yesBtn">Yes</button>
+      <button class="girlfriend-btn no" id="noBtn">No</button>
+    </div>
+  </div>
+  
+  <!-- Game over message -->
+  <div class="game-over-message" id="gameOverMessage"></div>
+  
+<script>
+(() => {
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+  canvas.setAttribute('tabindex','0');
+  try { canvas.focus({ preventScroll: true }); } catch (_) { canvas.focus(); }
+  const W = canvas.width, H = canvas.height;
+
+  // Difficulty knobs
+  let BASE_SPEED = 6.4;             // starting speed
+  let SPEED_STEP = 0.4;             // +0.4 every 10 halos
+  let speed = BASE_SPEED;           // current speed
+  const GRAVITY = 0.52;             // faster fall after jump
+  const JUMP_VELOCITY = -11.2;      // jump strength
+  const COYOTE_MS = 300;            // late-jump grace
+  const HOLE_CHANCE = 0.35;         // hole frequency
+  const HOLE_MIN = 80;
+  const HOLE_MAX = 140;
+  const CLOUD_MIN = 280;
+  const CLOUD_MAX = 600;
+  const HALO_SPAWN_EVERY = 60;
+  const HALO_SPAWN_CHANCE = 0.8;
+
+  // Track
+  const TRACK_Y = 230;
+  const TRACK_H = 26;
+
+  // Game state
+  let segments = [];
+  let halos = [];
+  let score = 0;
+  let best = +localStorage.getItem('rio_best') || 0;
+  let frame = 0;
+  let running = true;
+  let dying = false;         // play a fall animation before restart
+  let deathStart = 0;
+  let messageShown = false;  // Track if message has been shown
+  
+  const cat = {
+    x: 140,
+    y: TRACK_Y - 32,
+    w: 36,
+    h: 32,
+    vy: 0,
+    grounded: true,
+    lastGroundedAt: performance.now(),
+    spin: 0,
+    spinVel: 0
+  };
+
+  // Audio setup
+  let soundEnabled = true;
+  const soundToggle = document.getElementById('soundToggle');
+  
+  // Create audio elements
+  const sounds = {
+    collect: new Audio(),
+    death: new Audio(),
+    jump: new Audio(),
+    celebrate: new Audio()
+  };
+
+  // Background music
+  const bgMusic = new Audio();
+  bgMusic.loop = true;
+  bgMusic.volume = 0.3;
+  
+  // Confetti system
+  const confettiParticles = [];
+  const heartParticles = [];
+  let celebrationActive = false;
+
+  // Load sounds from free online sources
+  function loadSounds() {
+    // Placeholder URLs - replace with your own if needed
+    sounds.collect.src = 'https://assets.mixkit.co/sfx/preview/mixkit-winning-chimes-2015.mp3';
+    sounds.death.src = 'https://assets.mixkit.co/sfx/preview/mixkit-falling-male-scream-392.mp3';
+    sounds.jump.src = 'https://assets.mixkit.co/sfx/preview/mixkit-jump-with-audio-wave-345.mp3';
+    sounds.celebrate.src = 'https://assets.mixkit.co/sfx/preview/mixkit-winning-trumpet-2018.mp3';
+    
+    // Load background music (romantic/chill instrumental)
+    bgMusic.src = 'https://assets.mixkit.co/music/preview/mixkit-romantic-sunset-687.mp3';
+    
+    // Set volumes
+    sounds.collect.volume = 0.4;
+    sounds.death.volume = 0.5;
+    sounds.jump.volume = 0.3;
+    sounds.celebrate.volume = 0.6;
+  }
+
+  // Play sound with error handling
+  function playSound(soundName) {
+    if (!soundEnabled) return;
+    
+    const sound = sounds[soundName];
+    if (sound) {
+      try {
+        sound.currentTime = 0;
+        sound.play().catch(e => {
+          console.log("Audio play failed");
+        });
+      } catch (e) {
+        console.log("Sound error:", e);
+      }
+    }
+  }
+
+  // Toggle sound on/off
+  soundToggle.addEventListener('click', () => {
+    soundEnabled = !soundEnabled;
+    soundToggle.textContent = soundEnabled ? '🔊' : '🔇';
+    
+    if (soundEnabled && bgMusic.paused) {
+      bgMusic.play().catch(e => console.log("BGM play failed"));
+    } else if (!soundEnabled) {
+      bgMusic.pause();
+    }
+  });
+
+  // Get DOM elements
+  const loveMessage = document.getElementById('loveMessage');
+  const girlfriendQuestion = document.getElementById('girlfriendQuestion');
+  const gameOverMessage = document.getElementById('gameOverMessage');
+  const overlay = document.getElementById('overlay');
+  const optionABtn = document.getElementById('optionA');
+  const optionBBtn = document.getElementById('optionB');
+  const yesBtn = document.getElementById('yesBtn');
+  const noBtn = document.getElementById('noBtn');
+
+  // Set up event listeners for options
+  optionABtn.addEventListener('click', () => {
+    showGirlfriendQuestion();
+  });
+  
+  optionBBtn.addEventListener('click', () => {
+    showGameOverMessage('Game over - Ardra lost');
+  });
+  
+  yesBtn.addEventListener('click', () => {
+    girlfriendQuestion.classList.remove('show');
+    startCelebration();
+    setTimeout(() => {
+      showGameOverMessage('Game over - Ardra won');
+    }, 2000);
+  });
+  
+  noBtn.addEventListener('click', () => {
+    girlfriendQuestion.classList.remove('show');
+    showGameOverMessage('Game over - Ardra lost');
+  });
+
+  // Function to show the love message
+  function showLoveMessage() {
+    if (messageShown) return;
+    messageShown = true;
+    running = false;
+    loveMessage.classList.add('show');
+    overlay.classList.add('show');
+    
+    // Pause background music during message
+    bgMusic.pause();
+    
+    // Play a romantic sound effect
+    if (soundEnabled) {
+      const romanticSound = new Audio('https://assets.mixkit.co/sfx/preview/mixkit-magic-sparkles-300.mp3');
+      romanticSound.volume = 0.5;
+      romanticSound.play().catch(e => console.log("Romantic sound failed"));
+    }
+  }
+
+  // Function to show girlfriend question
+  function showGirlfriendQuestion() {
+    loveMessage.classList.remove('show');
+    girlfriendQuestion.classList.add('show');
+    
+    // Play a romantic sound
+    if (soundEnabled) {
+      const heartSound = new Audio('https://assets.mixkit.co/sfx/preview/mixkit-heartbeat-love-898.mp3');
+      heartSound.volume = 0.4;
+      heartSound.play().catch(e => console.log("Heart sound failed"));
+    }
+  }
+
+  // Function to show game over message
+  function showGameOverMessage(message) {
+    gameOverMessage.textContent = message;
+    gameOverMessage.classList.add('show');
+    
+    // Resume background music after game over
+    if (soundEnabled && !bgMusic.paused) {
+      bgMusic.play().catch(e => console.log("BGM play failed"));
+    }
+    
+    // After 3 seconds, restart the game
+    setTimeout(() => {
+      gameOverMessage.classList.remove('show');
+      overlay.classList.remove('show');
+      celebrationActive = false;
+      restart();
+    }, 3000);
+  }
+
+  // Confetti celebration
+  function startCelebration() {
+    celebrationActive = true;
+    
+    // Play celebration sound
+    playSound('celebrate');
+    
+    // Create confetti particles
+    for (let i = 0; i < 150; i++) {
+      setTimeout(() => {
+        createConfettiParticle();
+      }, i * 10);
+    }
+    
+    // Create heart particles
+    for (let i = 0; i < 50; i++) {
+      setTimeout(() => {
+        createHeartParticle();
+      }, i * 40);
+    }
+  }
+
+  function createConfettiParticle() {
+    const colors = ['#ff6b8b', '#4facfe', '#ffd54a', '#4CAF50', '#9C27B0'];
+    const confetti = document.createElement('div');
+    confetti.className = 'confetti';
+    confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+    confetti.style.left = Math.random() * 100 + 'vw';
+    confetti.style.width = (Math.random() * 10 + 5) + 'px';
+    confetti.style.height = (Math.random() * 10 + 5) + 'px';
+    confetti.style.borderRadius = Math.random() > 0.5 ? '50%' : '0';
+    
+    const animationDuration = Math.random() * 3 + 2;
+    confetti.style.animation = `confetti-fall ${animationDuration}s linear forwards`;
+    
+    document.body.appendChild(confetti);
+    confettiParticles.push(confetti);
+    
+    setTimeout(() => {
+      if (confetti.parentNode) {
+        confetti.parentNode.removeChild(confetti);
+      }
+    }, animationDuration * 1000);
+  }
+
+  function createHeartParticle() {
+    const heart = document.createElement('div');
+    heart.className = 'confetti-heart';
+    heart.innerHTML = '❤️';
+    heart.style.left = Math.random() * 100 + 'vw';
+    heart.style.fontSize = (Math.random() * 20 + 20) + 'px';
+    
+    const animationDuration = Math.random() * 4 + 3;
+    heart.style.animation = `heart-float ${animationDuration}s linear forwards`;
+    
+    document.body.appendChild(heart);
+    heartParticles.push(heart);
+    
+    setTimeout(() => {
+      if (heart.parentNode) {
+        heart.parentNode.removeChild(heart);
+      }
+    }, animationDuration * 1000);
+  }
+
+  // Input
+  function handleKey(e){
+    const isJumpKey = (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW' || e.key === ' ' || e.key === 'ArrowUp' || e.key === 'Up' || e.key === 'w' || e.key === 'W');
+    if (isJumpKey) { jump(); e.preventDefault(); }
+    if (e.key === 'r' || e.key === 'R') { restart(); }
+    
+    // First user interaction - start background music if enabled
+    if (soundEnabled && bgMusic.paused) {
+      bgMusic.play().catch(e => {
+        console.log("BGM requires user interaction first");
+      });
+    }
+  }
+  window.addEventListener('keydown', handleKey, { passive: false });
+  document.addEventListener('keydown', handleKey, { passive: false });
+  document.getElementById('jumpBtn').onclick = () => jump();
+  document.getElementById('restartBtn').onclick = () => restart();
+  canvas.addEventListener('pointerdown', () => { 
+    canvas.focus(); 
+    jump(); 
+    
+    // Also try to start music on mobile tap
+    if (soundEnabled && bgMusic.paused) {
+      bgMusic.play().catch(e => console.log("Mobile BGM start failed"));
+    }
+  });
+
+  function showToast(msg, ms=1600){
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.style.opacity = '1';
+    setTimeout(() => el.style.opacity = '0', ms);
+  }
+
+  function rand(a,b){ return Math.random()*(b-a)+a; }
+  function clamp(v,a,b){ return Math.max(a, Math.min(b,v)); }
+
+  function addSegment(type, w){
+    const x = segments.length ? (segments[segments.length-1].x + segments[segments.length-1].w) : 0;
+    segments.push({ type, x, w });
+  }
+  function ensureSegments(){
+    let tail = segments.length ? segments[segments.length-1].x + segments[segments.length-1].w : 0;
+    if (!segments.length) addSegment('cloud', W + 200);
+    while (tail < W * 2){
+      const last = segments[segments.length-1];
+      const makeHole = (last.type === 'cloud') && Math.random() < HOLE_CHANCE;
+      if (makeHole){ const w = rand(HOLE_MIN, HOLE_MAX); addSegment('hole', w); tail += w; }
+      else { const w = rand(CLOUD_MIN, CLOUD_MAX); addSegment('cloud', w); tail += w; }
+    }
+  }
+
+  function updateSegments(){
+    for (const s of segments) s.x -= speed;
+    while (segments.length && segments[0].x + segments[0].w < -50) segments.shift();
+    ensureSegments();
+  }
+
+  function segmentUnder(px){
+    for (const s of segments){ if (px >= s.x && px <= s.x + s.w) return s; }
+    return null;
+  }
+
+  function spawnHalo(){
+    const ahead = rand(W*0.3, W*0.9);
+    const s = segmentUnder(ahead);
+    if (!s || s.type !== 'cloud') return;
+    halos.push({ x: ahead, y: TRACK_Y - 48 - rand(0, 24), r: 10, taken: false });
+  }
+  function updateHalos(){
+    for (const h of halos) h.x -= speed;
+    halos = halos.filter(h => h.x > -40 && !h.taken);
+    if (frame % HALO_SPAWN_EVERY === 0 && Math.random() < HALO_SPAWN_CHANCE) spawnHalo();
+  }
+
+  function jump(){
+    const now = performance.now();
+    const canJump = cat.grounded || (now - cat.lastGroundedAt) < COYOTE_MS;
+    if (!canJump) return;
+    cat.vy = JUMP_VELOCITY;
+    cat.grounded = false;
+    playSound('jump');
+  }
+
+  function updateCat(){
+    if (dying || !running) return; // don't update gameplay while dying or when message is shown
+    
+    cat.vy += GRAVITY;
+    cat.y += cat.vy;
+
+    // Ground collision — allow a small slip, then die with animation
+    const footL = segmentUnder(cat.x + 6);
+    const footR = segmentUnder(cat.x + cat.w - 6);
+    const bothOnCloud = (footL && footL.type === 'cloud') && (footR && footR.type === 'cloud');
+    const atGroundY = (cat.y + cat.h) >= TRACK_Y && cat.vy >= 0;
+
+    // If stepping off the edge, allow small drop before dying
+    if (!bothOnCloud && (cat.y + cat.h) > (TRACK_Y + 6)) {
+      die('edge');
+      return; // stop further processing this frame
+    }
+
+    if (bothOnCloud && atGroundY){
+      // land normally
+      cat.y = TRACK_Y - cat.h;
+      cat.vy = 0;
+      if (!cat.grounded){ cat.grounded = true; cat.lastGroundedAt = performance.now(); }
+    } else {
+      // airborne
+      if (cat.grounded){ cat.grounded = false; cat.lastGroundedAt = performance.now(); }
+    }
+
+    // Collect halos
+    for (const h of halos){
+      if (!h.taken && rectCircleOverlap(cat.x, cat.y, cat.w, cat.h, h.x, h.y, h.r)){
+        h.taken = true; score++; updateHUD();
+        const level = Math.floor(score / 10);
+        const newSpeed = BASE_SPEED + level * SPEED_STEP;
+        if (newSpeed !== speed) { 
+          speed = newSpeed; 
+          showToast('Speed up! 🌟', 900);
+        }
+        
+        // Play collection sound
+        playSound('collect');
+        
+        // Check if 10 halos collected
+        if (score === 10 && !messageShown) {
+          showLoveMessage();
+        } else if (score % 10 === 0 && score > 10) {
+          // Just show a toast for subsequent multiples of 10
+          showToast(`${score} halos collected! ✨`, 1200);
+        } else {
+          showToast('+1 halo ✨', 800);
+        }
+      }
+    }
+
+    // Fell below screen — also die dramatically
+    if (cat.y > H + 50 && running){
+      die('hole');
+    }
+  }
+
+  function updateHUD(){
+    document.getElementById('score').textContent = score;
+    document.getElementById('best').textContent = best;
+  }
+
+  function rectCircleOverlap(rx, ry, rw, rh, cx, cy, cr){
+    const nx = clamp(cx, rx, rx+rw);
+    const ny = clamp(cy, ry, ry+rh);
+    const dx = cx - nx, dy = cy - ny;
+    return (dx*dx + dy*dy) <= cr*cr;
+  }
+
+  function draw(){
+    ctx.clearRect(0,0,W,H);
+
+    // Sky blue background - enhanced for better cloud contrast
+    const sky = ctx.createLinearGradient(0,0,0,H);
+    sky.addColorStop(0, '#87CEEB'); // Light sky blue
+    sky.addColorStop(0.7, '#4682B4'); // Steel blue
+    sky.addColorStop(1, '#4169E1'); // Royal blue
+    ctx.fillStyle = sky;
+    ctx.fillRect(0,0,W,H);
+
+    // Celebration effect
+    if (celebrationActive) {
+      // Colorful celebration background
+      ctx.save();
+      ctx.globalAlpha = 0.2;
+      const time = Date.now() * 0.001;
+      for (let i = 0; i < 20; i++) {
+        const x = (Math.sin(time + i) * 0.5 + 0.5) * W;
+        const y = (Math.cos(time * 0.7 + i) * 0.5 + 0.5) * H;
+        const radius = 30 + Math.sin(time + i * 0.5) * 20;
+        
+        const gradient = ctx.createRadialGradient(x, y, 0, x, y, radius);
+        const hue = (time * 20 + i * 20) % 360;
+        gradient.addColorStop(0, `hsla(${hue}, 100%, 70%, 0.6)`);
+        gradient.addColorStop(1, `hsla(${hue}, 100%, 70%, 0)`);
+        
+        ctx.fillStyle = gradient;
+        ctx.beginPath();
+        ctx.arc(x, y, radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // Sun in the sky
+    ctx.beginPath();
+    ctx.arc(W - 80, 60, 30, 0, Math.PI * 2);
+    ctx.fillStyle = '#FFD700';
+    ctx.fill();
+    
+    // Sun glow
+    ctx.beginPath();
+    ctx.arc(W - 80, 60, 40, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(255, 215, 0, 0.3)';
+    ctx.fill();
+
+    // Subtle clouds in background
+    ctx.save();
+    ctx.globalAlpha = 0.3;
+    for (let i=0;i<8;i++){
+      const x = (i*180 + frame*0.2) % (W+200) - 100;
+      const y = 40 + (i*47 % 100);
+      const w = 80 + Math.sin(frame*0.01 + i) * 20;
+      const h = 30;
+      drawBackgroundCloud(x, y, w, h);
+    }
+    ctx.restore();
+
+    // Draw track clouds
+    for (const s of segments){
+      if (s.type === 'cloud') drawCloudStrip(s.x, TRACK_Y, s.w, TRACK_H);
+    }
+
+    // Halos with a little sparkle
+    for (const h of halos){ 
+      drawHalo(h.x, h.y, h.r);
+      // Add sparkle effect to halos
+      if (frame % 30 < 15) {
+        ctx.save();
+        ctx.translate(h.x, h.y);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.7)';
+        ctx.beginPath();
+        ctx.arc(0, 0, h.r * 0.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    // Rio the ginger cat
+    drawRio(cat.x, cat.y, cat.w, cat.h);
+    
+    // Celebration hearts on canvas
+    if (celebrationActive) {
+      for (let i = 0; i < 10; i++) {
+        const x = (frame * 2 + i * 100) % (W + 100) - 50;
+        const y = (Math.sin(frame * 0.02 + i) * 0.5 + 0.5) * H * 0.8;
+        drawFloatingHeart(x, y, frame + i);
+      }
+    }
+  }
+
+  function drawFloatingHeart(x, y, time) {
+    ctx.save();
+    ctx.translate(x, y);
+    
+    const scale = 0.5 + Math.sin(time * 0.1) * 0.2;
+    const rotation = time * 0.02;
+    
+    ctx.rotate(rotation);
+    ctx.scale(scale, scale);
+    
+    // Draw heart
+    ctx.fillStyle = '#ff6b8b';
+    ctx.beginPath();
+    ctx.moveTo(0, 5);
+    ctx.bezierCurveTo(-10, -10, -20, 5, 0, 15);
+    ctx.bezierCurveTo(20, 5, 10, -10, 0, 5);
+    ctx.fill();
+    
+    ctx.restore();
+  }
+
+  function drawBackgroundCloud(x, y, w, h) {
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    
+    // Draw multiple circles for fluffy cloud
+    const circleCount = 5;
+    for (let i = 0; i < circleCount; i++) {
+      const cx = x + (w / (circleCount - 1)) * i;
+      const cy = y + Math.sin(i * 0.8) * 5;
+      const radius = h * 0.8;
+      
+      if (i === 0) {
+        ctx.moveTo(cx + radius, cy);
+      }
+      ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+    }
+    ctx.fill();
+  }
+
+  function drawCloudStrip(x, yTop, w, h){
+    // fluffy top edge - bright white for contrast against blue sky
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath();
+    const bumps = Math.max(3, Math.floor(w/70));
+    const bumpW = w/bumps;
+    for (let i=0;i<=bumps;i++){
+      const cx = x + i*bumpW;
+      ctx.moveTo(cx, yTop);
+      ctx.arc(cx, yTop, 18, Math.PI, 0);
+    }
+    ctx.fill();
+    // body
+    ctx.fillRect(x, yTop, w, h);
+    // soft shadow
+    ctx.fillStyle = 'rgba(0,0,0,0.05)';
+    ctx.fillRect(x, yTop+h-4, w, 4);
+  }
+
+  function drawHalo(x, y, r){
+    ctx.save();
+    ctx.translate(x,y);
+    
+    // Halo glow
+    ctx.fillStyle = 'rgba(255, 213, 74, 0.3)';
+    ctx.beginPath();
+    ctx.ellipse(0,0,r*1.6,r*1.1,0,0,Math.PI*2);
+    ctx.fill();
+    
+    // Halo ring
+    ctx.strokeStyle = '#ffd54a';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.ellipse(0,0,r*1.3,r*0.8,0,0,Math.PI*2);
+    ctx.stroke();
+    
+    // Inner shine
+    ctx.strokeStyle = '#fff9c4';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.ellipse(0,0,r*1.1,r*0.6,0,0,Math.PI*2);
+    ctx.stroke();
+    
+    ctx.restore();
+  }
+
+  function drawRio(x,y,w,h){
+    ctx.save();
+    ctx.translate(x, y);
+    if (dying){ ctx.translate(w/2, h/2); ctx.rotate(cat.spin||0); ctx.translate(-w/2, -h/2); }
+    
+    // Celebration effect on cat
+    if (celebrationActive) {
+      ctx.shadowColor = '#ff6b8b';
+      ctx.shadowBlur = 20;
+    }
+    
+    // tail
+    ctx.fillStyle = '#f28c28';
+    ctx.fillRect(-8, h*0.4, 10, 6);
+    // body
+    ctx.fillStyle = '#ff9c3a';
+    ctx.fillRect(0, 6, w, h-6);
+    // ears
+    ctx.fillStyle = '#ff9c3a';
+    ctx.beginPath(); ctx.moveTo(6,6); ctx.lineTo(14,-6); ctx.lineTo(20,6); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(w-8,6); ctx.lineTo(w-2,-6); ctx.lineTo(w+4,6); ctx.closePath(); ctx.fill();
+    // face
+    ctx.fillStyle = '#fff'; ctx.fillRect(8, 14, 14, 10);
+    ctx.fillStyle = '#333'; ctx.fillRect(10, 16, 3, 3); ctx.fillRect(18, 16, 3, 3);
+    ctx.fillStyle = '#333'; ctx.fillRect(14, 20, 4, 2);
+    // legs (tiny bounce)
+    const step = (frame%30)/30; const off = Math.sin(step*Math.PI*2)*2;
+    ctx.fillStyle = '#f28c28';
+    ctx.fillRect(6, h-6+off, 6, 6);
+    ctx.fillRect(w-14, h-6-off, 6, 6);
+    
+    // Celebration smile
+    if (celebrationActive) {
+      ctx.fillStyle = '#333';
+      ctx.beginPath();
+      ctx.arc(10, 18, 1.5, 0, Math.PI * 2);
+      ctx.arc(18, 18, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+      
+      // Big smile
+      ctx.beginPath();
+      ctx.moveTo(10, 22);
+      ctx.quadraticCurveTo(14, 26, 18, 22);
+      ctx.lineWidth = 2;
+      ctx.stroke();
+    } else if (!dying && running) {
+      // Normal smile
+      ctx.fillStyle = '#333';
+      ctx.beginPath();
+      ctx.moveTo(13, 22);
+      ctx.quadraticCurveTo(15, 24, 17, 22);
+      ctx.fill();
+    }
+    
+    ctx.restore();
+  }
+
+  
+  function restart(){
+    // Reset state but keep best score
+    segments = []; halos = []; ensureSegments();
+    score = 0; updateHUD();
+    cat.x = 140; cat.y = TRACK_Y - 32; cat.vy = 0; cat.grounded = true; cat.lastGroundedAt = performance.now();
+    cat.spin = 0; cat.spinVel = 0;
+    running = true; dying = false; frame = 0; speed = BASE_SPEED;
+    messageShown = false;
+    celebrationActive = false;
+    loveMessage.classList.remove('show');
+    girlfriendQuestion.classList.remove('show');
+    gameOverMessage.classList.remove('show');
+    overlay.classList.remove('show');
+    showToast('New run! Catch halos ✨');
+    
+    // Restart background music if enabled
+    if (soundEnabled) {
+      bgMusic.currentTime = 0;
+      bgMusic.play().catch(e => {
+        // Might fail if user hasn't interacted yet
+      });
+    }
+  }
+
+  // Main loop
+  function tick(){
+    frame++;
+    if (running){
+      updateSegments();
+      updateHalos();
+      updateCat();
+    } else if (dying){
+      updateDeath();
+    }
+    draw();
+    requestAnimationFrame(tick);
+  }
+
+  // Boot
+  function init() {
+    ensureSegments();
+    updateHUD();
+    
+    // Load sounds after a short delay
+    setTimeout(loadSounds, 1000);
+    
+    // Try to start background music on first user interaction
+    document.addEventListener('click', function initMusic() {
+      if (soundEnabled && bgMusic.paused) {
+        bgMusic.play().catch(e => {
+          console.log("BGM requires explicit user interaction");
+        });
+      }
+      document.removeEventListener('click', initMusic);
+    }, { once: true });
+    
+    requestAnimationFrame(tick);
+  }
+
+  function die(reason){
+    if (dying) return;
+    dying = true; running = false; deathStart = performance.now();
+    cat.vy = Math.max(2.5, cat.vy + 2);
+    cat.spin = 0; cat.spinVel = 0.28;
+    
+    // Play death sound
+    playSound('death');
+    
+    // No message shown when Rio falls
+    setTimeout(() => { if (dying) restart(); }, 1200);
+  }
+
+  function updateDeath(){
+    // Freeze world; just animate the cat falling
+    cat.vy += GRAVITY * 1.2;
+    cat.y += cat.vy;
+    cat.spin += cat.spinVel;
+    cat.spinVel *= 1.03;
+  }
+  
+  // Initialize the game
+  init();
+})();
+</script>
+</body>
+</html>
